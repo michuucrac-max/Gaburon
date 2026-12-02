@@ -12,7 +12,8 @@ import {
   REST,
   Routes,
   SlashCommandBuilder,
-  Partials
+  Partials,
+  ActivityType
 } from "discord.js";
 
 import {
@@ -405,6 +406,29 @@ for (const cmd of cmdData) {
 commands.push(...serverToolSlashCommands, ...ticketsSlashCommands, ...embedSlashCommands);
 
 /* ==========================
+      ESTADOS ROTATIVOS
+========================== */
+const presenceMessages = [
+  () => ({ name: `${client.guilds.cache.size} servidores bajo supervisión`, type: ActivityType.Watching }),
+  () => ({ name: "seguridad y moderación", type: ActivityType.Watching }),
+  () => ({ name: "el panel administrativo", type: ActivityType.Watching }),
+  () => ({ name: "tickets y solicitudes de soporte", type: ActivityType.Listening }),
+  () => ({ name: "herramientas de protección", type: ActivityType.Playing }),
+  () => ({ name: "verificación y control de acceso", type: ActivityType.Watching })
+];
+let presenceIndex = 0;
+
+function rotatePresence() {
+  if (!client.user) return;
+  const activity = presenceMessages[presenceIndex % presenceMessages.length]();
+  client.user.setPresence({
+    activities: [activity],
+    status: "online"
+  });
+  presenceIndex = (presenceIndex + 1) % presenceMessages.length;
+}
+
+/* ==========================
             READY
 ========================== */
 const rest = new REST({ version: "10" }).setToken(TOKEN);
@@ -419,6 +443,8 @@ client.once(Events.ClientReady, async () => {
     await rest.put(Routes.applicationCommands(CLIENT_ID), { body: commands });
     console.log(`✅ Bot conectado: ${client.user.tag}`);
     console.log(`📦 Comandos registrados: ${commands.length}`);
+    rotatePresence();
+    setInterval(rotatePresence, 45 * 1000);
     console.log("========================================");
     startServerTools(client);
     await registerDashboard(client, commands);
