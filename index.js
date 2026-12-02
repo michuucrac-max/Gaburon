@@ -28,6 +28,7 @@ import {
 import { flushConfigToGitHub } from "./githubStorage.js";
 import { serverToolSlashCommands, handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
 import { ticketsSlashCommands, handleTicketsInteraction } from "./ticketFeatures.js";
+import { registerDashboard, startCommunityFeatures, handleCommunityMessage, handleBumpMessage, handleDashboardInteraction, handleAutoReactInteraction, handleVerificationInteraction, handleGuildMemberAdd, handleGuildMemberRemove, handleGuildMemberUpdate } from "./communityFeatures.js";
 
 /* ==========================
            CONFIG
@@ -43,7 +44,7 @@ const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
-    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildMessages,\n    GatewayIntentBits.GuildModeration,\n    GatewayIntentBits.GuildMessageReactions,
     GatewayIntentBits.GuildVoiceStates,
     GatewayIntentBits.MessageContent
   ]
@@ -414,7 +415,7 @@ client.once(Events.ClientReady, async () => {
     console.log(`✅ Bot conectado: ${client.user.tag}`);
     console.log(`📦 Comandos registrados: ${commands.length}`);
     console.log("========================================");
-    startServerTools(client);
+    startServerTools(client);\n    await registerDashboard(client);\n    startCommunityFeatures(client);
 
     // Actualizar contadores al iniciar en todas las guilds
     for (const guild of client.guilds.cache.values()) {
@@ -434,7 +435,7 @@ client.once(Events.ClientReady, async () => {
 ========================== */
 client.on(Events.InteractionCreate, async interaction => {
   try {
-    if (await handleServerToolsSlash(interaction)) return;
+    if (await handleDashboardInteraction(interaction)) return;\n    if (await handleVerificationInteraction(interaction)) return;\n    if (await handleAutoReactInteraction(interaction)) return;\n    if (await handleServerToolsSlash(interaction)) return;
     if (await handleTicketsInteraction(interaction)) return;
     if (await handleServerToolsSlash(interaction)) return;
     if (await handleTicketsInteraction(interaction)) return;
@@ -480,7 +481,7 @@ client.on(Events.MessageCreate, async message => {
     try {
 
         await handleAutoModMessage(message);
-        await handleServerToolsMessage(message);\n        await handleServerToolsMessage(message);
+        await handleServerToolsMessage(message);\n        await handleCommunityMessage(message);\n        await handleBumpMessage(message);\n        await handleServerToolsMessage(message);
 
     } catch (error) {
 
@@ -514,7 +515,7 @@ client.on(Events.GuildMemberAdd, async member => {
     // Actualizar contadores y enviar bienvenida
     await updateCounters(member.guild).catch(err => console.error("guildMemberAdd updateCounters:", err));
     await sendWelcome(member).catch(err => console.error("sendWelcome error:", err));
-    await handleServerToolsMemberAdd(member);\n    await handleServerToolsMemberAdd(member);
+    await handleServerToolsMemberAdd(member);\n    await handleGuildMemberAdd(member);\n    await handleServerToolsMemberAdd(member);
   } catch (err) {
     console.error("guildMemberAdd handler error:", err);
   }
@@ -530,7 +531,7 @@ client.on(Events.GuildMemberRemove, async member => {
 
     await updateCounters(member.guild).catch(err => console.error("guildMemberRemove updateCounters:", err));
     await sendFarewell(member).catch(err => console.error("sendFarewell error:", err));
-    await handleServerToolsMemberRemove(member);\n    await handleServerToolsMemberRemove(member);
+    await handleServerToolsMemberRemove(member);\n    await handleGuildMemberRemove(member);\n    await handleServerToolsMemberRemove(member);
   } catch (err) {
     console.error("guildMemberRemove handler error:", err);
   }
@@ -556,7 +557,7 @@ client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
     }
 
     await handleBoost(oldMember, newMember).catch(err => console.error("handleBoost error:", err));
-    await handleServerToolsMemberUpdate(oldMember, newMember);\n    await handleServerToolsMemberUpdate(oldMember, newMember);
+    await handleServerToolsMemberUpdate(oldMember, newMember);\n    await handleGuildMemberUpdate(oldMember, newMember);\n    await handleServerToolsMemberUpdate(oldMember, newMember);
   } catch (err) {
     console.error("guildMemberUpdate handler error:", err);
   }
