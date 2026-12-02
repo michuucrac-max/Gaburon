@@ -36,6 +36,7 @@
 - Canal de registros independiente por servidor.
 - Categorías activables por separado: mensajes editados/eliminados, miembros, moderación, canales, roles y actividad de voz.
 - Comandos `/logs configurar`, `/logs estado` y `/logs desactivar`.
+- El canal de logs también puede seleccionarse desde el dashboard; los ajustes se comparten entre ambos métodos.
 
 ### Herramientas administrativas
 - Contadores de miembros, personas, bots, baneos y roles.
