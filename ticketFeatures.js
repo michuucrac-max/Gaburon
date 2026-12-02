@@ -4,7 +4,7 @@ import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder,
   ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle
 } from "discord.js";
-import { getSavedEmbed, getSavedEmbeds } from "./embedStorage.js";
+import { getSavedEmbed, getSavedEmbeds, buildSavedEmbed, applyEmbedPlaceholders } from "./embedStorage.js";
 
 const FILE = path.resolve("./tickets-state.json");
 const DEFAULT_TYPES = {
@@ -59,41 +59,17 @@ function template(guildId, key) {
   return getSavedEmbed(guildId, key) || getSavedEmbeds(guildId).find(e => e.name.toLowerCase() === String(key).toLowerCase()) || null;
 }
 function applyTicketPlaceholders(value, guild, channel = null, user = null, extra = {}) {
-  const now = new Date();
-  const values = {
-    server: guild?.name || "",
-    memberCount: String(guild?.memberCount ?? 0),
-    channel: channel?.name ? "#" + channel.name : "",
-    member: user ? "<@" + user.id + ">" : "",
-    user: user ? "<@" + user.id + ">" : "",
-    username: user?.username || "",
-    userId: user?.id || "",
-    date: now.toLocaleDateString("es-CO"),
-    time: now.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }),
-    role: "",
-    ticketNumber: "",
-    ticketType: "",
-    ticketDescription: "",
-    ...extra
-  };
-  const lookup = Object.fromEntries(Object.entries(values).map(([key, item]) => [key.toLowerCase(), item]));
-  return String(value || "").replace(/\{(server|memberCount|channel|member|user|username|userId|date|time|role|ticketNumber|ticketType|ticketDescription)\}/gi,
-    (match, key) => lookup[key.toLowerCase()] ?? match);
+  return applyEmbedPlaceholders(value, { guild, channel, member: user, extra });
 }
-function makeEmbed(saved, title, description) {
-  const embed = new EmbedBuilder()
-    .setColor(Number.parseInt(String(saved?.color || "E8A8D8").replace(/^#/, ""), 16) || 0xE8A8D8)
-    .setTitle(String(saved?.title || title).slice(0, 256))
-    .setDescription(String(saved?.description || description).slice(0, 4096));
-  if (saved?.image && /^https?:\/\//i.test(saved.image)) embed.setImage(saved.image);
-  return embed;
+function makeEmbed(saved, title, description, context = {}) {
+  const source = saved ? { ...saved, title: saved.title || title, description: saved.description || description } : { title, description, color: "E8A8D8" };
+  return buildSavedEmbed(source, context);
 }
 function panelEmbed(guildId, cfg, guild = null) {
   const saved = cfg.panelCustomEmbed || template(guildId, cfg.panelEmbedKey);
-  const embed = makeEmbed(saved, "🎟️ Centro de tickets", "Selecciona el tipo de solicitud. Después tendrás que describir brevemente tu situación para crear el ticket.");
-  if (saved?.title) embed.setTitle(applyTicketPlaceholders(saved.title, guild).slice(0,256));
-  if (saved?.description) embed.setDescription(applyTicketPlaceholders(saved.description, guild).slice(0,4096));
-  return embed.setFooter({ text: saved ? "Gaburon • " + saved.name : "Gaburon • Sistema de tickets" });
+  const embed = makeEmbed(saved, "🎟️ Centro de tickets", "Selecciona el tipo de solicitud. Después tendrás que describir brevemente tu situación para crear el ticket.", { guild });
+  if (!saved?.footer) embed.setFooter({ text: saved ? "Gaburon • " + saved.name : "Gaburon • Sistema de tickets" });
+  return embed;
 }
 function panelRow(cfg) {
   const options = Object.entries(cfg.types).filter(([, v]) => v?.enabled !== false).slice(0, 25).map(([key, v]) => ({
@@ -112,10 +88,8 @@ async function log(guild, cfg, embed) {
 }
 function ticketEmbed(guildId, cfg, key, user, description, number, date, guild) {
   const saved = cfg.ticketCustomEmbed || template(guildId, cfg.ticketEmbedKey), type = cfg.types[key] || DEFAULT_TYPES.otro;
-  const embed = makeEmbed(saved, "🎟️ " + type.label, "Tu solicitud fue recibida. El equipo correspondiente te atenderá aquí.");
   const context = { ticketNumber: String(number).padStart(3, "0"), ticketType: type.label, ticketDescription: String(description || "") };
-  if (saved?.title) embed.setTitle(applyTicketPlaceholders(saved.title, guild, null, user, context).slice(0,256));
-  if (saved?.description) embed.setDescription(applyTicketPlaceholders(saved.description, guild, null, user, context).slice(0,4096));
+  const embed = makeEmbed(saved, "🎟️ " + type.label, "Tu solicitud fue recibida. El equipo correspondiente te atenderá aquí.", { guild, member: user, extra: context });
   embed.addFields(
     { name: "Número", value: String(number).padStart(3, "0"), inline: true },
     { name: "Abierto por", value: "<@" + user.id + ">", inline: true },
