@@ -41,8 +41,13 @@
 
 ## Comandos principales
 
+El comando **/dashboard** abre el panel privado de administración y reúne la configuración de seguridad, comunidad, tickets y herramientas.
+
 | Comando | Función |
 | --- | --- |
+| `/embed create` | Abrir el constructor visual de embeds |
+| `/verification setup` | Configurar CAPTCHA y roles de verificación |
+| `/security-config set` | Configurar Honeypot y anti-spam |
 | `/automod configurar` | Configurar los filtros automáticos |
 | `/automod estado` | Consultar AutoMod |
 | `/counter crear` | Crear un contador |
