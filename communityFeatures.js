@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { getSavedEmbeds, getSavedEmbed } from "./embedStorage.js";
 import { ticketsSlashCommands } from "./ticketFeatures.js";
 import { serverToolSlashCommands } from "./serverToolsFeatures.js";
-import { loggingSlashCommands } from "./loggingFeatures.js";
+import { loggingSlashCommands, setLogsChannel } from "./loggingFeatures.js";
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -398,7 +398,6 @@ export async function handleGuildMemberAdd(member) {
     if(title||description||image){const color=String(savedDmEmbed?.color||settings.welcomeDmEmbedColor||"E8A8D8").replace(/^#/,"");const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(color)?parseInt(color,16):0xE8A8D8);if(title)embed.setTitle(replace(title).slice(0,256));if(description)embed.setDescription(replace(description).slice(0,4096));if(image)embed.setImage(image);payload.embeds=[embed];}
     await member.user.send(payload).catch(()=>{});
   }
-  await sendConfiguredLog(member.guild, "📥 Entró " + member.user.tag + " (" + member.id + ").");
 }
 export async function handleGuildMemberRemove(member) {
   const settings = guildSettings("guildEvents", member.guild.id);
@@ -406,7 +405,6 @@ export async function handleGuildMemberRemove(member) {
     const channel = await member.guild.channels.fetch(settings.goodbyeChannelId).catch(() => null);
     if (channel?.isTextBased()) await sendGuildEvent(channel,settings,"goodbye","Hasta luego, {member}. ¡Gracias por formar parte de {server}!",member.guild,member,[]);
   }
-  await sendConfiguredLog(member.guild, "📤 Salió " + member.user.tag + " (" + member.id + ").");
 }
 export async function handleGuildMemberUpdate(oldMember, newMember) {
   const before = oldMember.user?.primaryGuild || oldMember.user?.primary_guild || null;
@@ -1522,6 +1520,7 @@ export async function handleDashboardInteraction(interaction) {
       const settings = guildSettings("guildEvents", interaction.guild.id);
       const key = {welcome:"welcomeChannelId",goodbye:"goodbyeChannelId",boost:"boostChannelId",logs:"logChannelId"}[target];
       settings[key] = channelId;
+      if (target === "logs") setLogsChannel(interaction.guild.id, channelId);
     } else if (target === "rankup") {
       config.rankup ||= {}; config.rankup[interaction.guild.id] ||= {};
       config.rankup[interaction.guild.id].channelId = channelId;
