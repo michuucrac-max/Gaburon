@@ -16,7 +16,7 @@
 - AutoMod configurable: spam, enlaces, invitaciones, mayúsculas, menciones masivas y palabras bloqueadas.
 - Eliminación de mensajes infractores y timeout configurable.
 - Registro de actividad administrativa y soporte para auditoría.
-- CAPTCHA y verificación de miembros (integración en progreso).
+- CAPTCHA y verificación interactiva de miembros.
 
 ### Tickets
 - Panel interactivo con selección del tipo de solicitud.
@@ -27,7 +27,7 @@
 - Cierre de tickets y registro de actividad.
 
 ### Constructores
-- Creador visual de embeds con título, descripción, color e imagen.
+- Creador visual de embeds con título, descripción, color, imágenes, miniaturas, autor, pie, campos, marca de tiempo y botones HTTPS.
 - Biblioteca de plantillas de embeds reutilizables.
 - Constructor de paneles y mensajes.
 - Placeholders para personalizar mensajes automáticos.
