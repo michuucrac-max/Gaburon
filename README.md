@@ -71,7 +71,7 @@ El comando **/dashboard** abre el panel administrativo del servidor actual. Los 
 | `/tickets setup` | Configurar y publicar el panel de tickets |
 | `/tickets tipos` | Personalizar los tipos de solicitud |
 
-Los comandos de Gaburon conservan los comandos originales de seguridad y configuración disponibles en `cmd.json`.
+Los comandos heredados de configuración se retiraron al migrar sus funciones a los sistemas actuales. `cmd.json` conserva únicamente `/help` y `/ping`; los comandos administrativos modernos se registran desde sus módulos especializados.
 
 ## Instalación
 
