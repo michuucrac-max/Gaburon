@@ -31,7 +31,7 @@ const opening = new Set();
 function save() {
   const temp = FILE + ".tmp";
   try { fs.writeFileSync(temp, JSON.stringify(data, null, 2)); fs.renameSync(temp, FILE); return true; }
-  catch (error) { try { if (fs.existsSync(temp)) fs.unlinkSync(temp); } catch {} console.error("[MOLLY] Error guardando tickets:", error); return false; }
+  catch (error) { try { if (fs.existsSync(temp)) fs.unlinkSync(temp); } catch {} console.error("[GABURON] Error guardando tickets:", error); return false; }
 }
 function cfgFor(id) {
   data.guilds[id] ||= { open: {}, records: {}, types: structuredClone(DEFAULT_TYPES), ticketCounter: 0, supportRoleIds: [] };
@@ -108,7 +108,7 @@ function rolesOf(cfg) { return [...new Set(cfg.supportRoleIds || [])].slice(0, 5
 async function log(guild, cfg, embed) {
   if (!cfg.logsChannelId) return;
   const ch = await guild.channels.fetch(cfg.logsChannelId).catch(() => null);
-  if (ch?.isTextBased()) await ch.send({ embeds: [embed] }).catch(e => console.error("[MOLLY] Error enviando log:", e));
+  if (ch?.isTextBased()) await ch.send({ embeds: [embed] }).catch(e => console.error("[GABURON] Error enviando log:", e));
 }
 function ticketEmbed(guildId, cfg, key, user, description, number, date, guild) {
   const saved = cfg.ticketCustomEmbed || template(guildId, cfg.ticketEmbedKey), type = cfg.types[key] || DEFAULT_TYPES.otro;
@@ -187,7 +187,7 @@ async function openTicket(interaction, key, description) {
       .setDescription("Canal: " + channel + "\nUsuario: <@" + interaction.user.id + ">\nTipo: " + type.label)
       .addFields({ name: "Información", value: String(description).slice(0, 1024) }).setTimestamp(new Date(openedAt)));
   } catch (e) {
-    console.error("[MOLLY] Error creando ticket:", e);
+    console.error("[GABURON] Error creando ticket:", e);
     await interaction.editReply("No pude crear tu ticket. Comprueba los permisos de Gaburon.").catch(() => {});
   } finally { opening.delete(lock); }
 }
@@ -213,7 +213,7 @@ async function closeTicket(interaction, channelId) {
       .addFields({ name: "Tipo", value: String(record.categoryLabel || record.category || "—"), inline: true },
         { name: "Duración", value: Math.max(1, Math.round((record.closedAt - record.openedAt) / 60000)) + " min", inline: true })
       .setTimestamp(new Date(record.closedAt)));
-  } catch (e) { console.error("[MOLLY] Error cerrando ticket:", e); await interaction.editReply("No pude cerrar el ticket. Revisa los permisos y vuelve a intentarlo.").catch(() => {}); }
+  } catch (e) { console.error("[GABURON] Error cerrando ticket:", e); await interaction.editReply("No pude cerrar el ticket. Revisa los permisos y vuelve a intentarlo.").catch(() => {}); }
 }
 
 const setupOptions = [
@@ -452,7 +452,7 @@ export async function handleTicketsInteraction(interaction) {
     try {
       if (interaction.options.getSubcommand() === "setup") await setup(interaction);
       else if (interaction.options.getSubcommand() === "tipos") await editTypes(interaction);
-    } catch (e) { console.error("[MOLLY] Error configurando tickets:", e); await interaction.editReply("No pude actualizar los tickets. Revisa los permisos y vuelve a intentarlo.").catch(() => {}); }
+    } catch (e) { console.error("[GABURON] Error configurando tickets:", e); await interaction.editReply("No pude actualizar los tickets. Revisa los permisos y vuelve a intentarlo.").catch(() => {}); }
     return true;
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "gaburon_ticket_open") {
