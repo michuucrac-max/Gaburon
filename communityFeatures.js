@@ -24,12 +24,10 @@ import {
 const CONFIG_PATH = path.resolve("./community-config.json");
 const STATE_PATH = path.resolve("./community-state.json");
 const DEFAULT_CONFIG = {
-  guildId: null,
-  guildIds: [],
-  chatRevival: { enabled: false, roleId: "1570462906192232591", inactiveMinutes: 90, channelIds: {},
+  chatRevival: { enabled: false, roleId: null, inactiveMinutes: 90, channelIds: {},
     message: "Mmmm, parece que este servidor está un poco tranquilo... ¡Necesitamos revivir el chat! {role}" },
   bump: { enabled: false, botId: "302050872383242240", reminderMinutes: 120,
-    message: "¡Ya puedes volver a hacer bump en DISBOARD! Gracias por apoyar a Ellie's Wonderland." },
+    message: "¡Ya puedes volver a hacer bump en DISBOARD! Gracias por apoyar a esta comunidad." },
   dashboard: { enabled: true }
 };
 const DEFAULT_STATE = {
@@ -71,9 +69,6 @@ function atomicJsonWrite(file, data) {
 }
 function saveConfig() { atomicJsonWrite(CONFIG_PATH, config); }
 function saveState() { atomicJsonWrite(STATE_PATH, state); }
-function configuredGuildIds() {
-  return [...new Set([...(Array.isArray(config.guildIds) ? config.guildIds : []), config.guildId].filter(Boolean).map(String))];
-}
 function getGuildState(guildId) {
   if (!state.guilds || typeof state.guilds !== "object") state.guilds = {};
   if (!state.guilds[guildId]) {
@@ -279,9 +274,8 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
 export async function registerDashboard(client, extraCommands = []) {
   // Sincronizar también cualquier servidor al que esté conectado el bot.
   // La lista de configuración puede estar desactualizada en el hosting.
-  const guildIds = [...new Set([...configuredGuildIds(), ...client.guilds.cache.keys()].map(String))];
-  if (!guildIds.length || !process.env.TOKEN) {
-    console.error("[GABURON] No se sincronizaron comandos: faltan TOKEN o servidores configurados.");
+  if (!process.env.TOKEN) {
+    console.error("[GABURON] No se sincronizaron comandos: falta TOKEN.");
     return;
   }
   try {
@@ -299,54 +293,17 @@ export async function registerDashboard(client, extraCommands = []) {
       return true;
     });
 
-    // Los comandos globales antiguos se limpian por separado para que un fallo
-    // de sincronización de un servidor no impida retirar los comandos obsoletos.
-    try {
-      const globalRoute = Routes.applicationCommands(client.user.id);
-      const globalRegistered = await rest.get(globalRoute);
-      for (const oldCommand of globalRegistered.filter(command => retiredCommands.has(String(command.name).toLowerCase()))) {
-        await rest.delete(Routes.applicationCommand(client.user.id, oldCommand.id));
-        console.log(`[GABURON] Comando global obsoleto eliminado: /${oldCommand.name}`);
-      }
-      // Gaburon publica sus comandos por servidor; no debe quedar una copia global antigua.
-      await rest.put(globalRoute, { body: [] });
-      console.log(`[GABURON] Comandos globales limpiados para la aplicación ${client.user.id}.`);
-    } catch (error) {
-      console.error("[GABURON] No se pudieron limpiar los comandos globales:", error);
-    }
-
-    // Retirar explícitamente los dos comandos obsoletos en cada servidor antes
-    // de publicar la lista nueva. PUT reemplaza la lista completa del servidor.
-    console.log(`[GABURON] Sincronizando aplicación ${client.user.id} en ${guildIds.length} servidores: ${guildIds.join(", ")}`);
-    for (const guildId of guildIds) {
-      try {
-        const guildRoute = Routes.applicationGuildCommands(client.user.id, guildId);
-        const registered = await rest.get(guildRoute);
-        for (const oldCommand of registered.filter(command => retiredCommands.has(String(command.name).toLowerCase()))) {
-          await rest.delete(Routes.applicationGuildCommand(client.user.id, guildId, oldCommand.id));
-          console.log(`[GABURON] Comando obsoleto eliminado: /${oldCommand.name} en ${guildId}`);
-        }
-
-        await rest.put(guildRoute, { body: activeCommands });
-        const published = await rest.get(guildRoute);
-        const remainingLegacy = published.filter(command => retiredCommands.has(String(command.name).toLowerCase()));
-        const missing = activeCommands.filter(command => !published.some(item => item.name === command.name));
-        if (remainingLegacy.length) {
-          console.error(`[GABURON] Aún aparecen comandos antiguos en ${guildId}:`, remainingLegacy.map(item => item.name));
-        }
-        if (missing.length) {
-          console.error(`[GABURON] Comandos que no quedaron publicados en ${guildId}:`, missing.map(item => item.name));
-        }
-        console.log(`[GABURON] Slash sincronizados y verificados en ${guildId}: ` + published.map(command => `/${command.name}`).join(", "));
-      } catch (error) {
-        console.error(`[GABURON] No se pudieron sincronizar/verificar los comandos en ${guildId}:`, error);
-      }
-    }
+    // Gaburon es público y mult servidor: publicar comandos globales una sola vez.
+    const globalRoute = Routes.applicationCommands(client.user.id);
+    await rest.put(globalRoute, { body: activeCommands });
+    const published = await rest.get(globalRoute);
+    const missing = activeCommands.filter(command => !published.some(item => item.name === command.name));
+    if (missing.length) console.error("[GABURON] Comandos globales que no quedaron publicados:", missing.map(item => item.name));
+    console.log("[GABURON] " + published.length + " comandos globales publicados para todos los servidores.");
   } catch (error) {
-    console.error("[GABURON] No se pudieron sincronizar los comandos slash:", error);
+    console.error("[GABURON] No se pudieron sincronizar los comandos slash globales:", error);
   }
 }
-
 
 function guildSettings(bucket, guildId) {
   config[bucket][guildId] ||= {};
@@ -422,7 +379,6 @@ function fillEventText(template, guild, channel, member, roleId = null) {
     .replaceAll("{userId}", member?.id || "");
 }
 export async function handleGuildMemberAdd(member) {
-  if (!configuredGuildIds().includes(member.guild.id)) return;
   const primaryGuild = member.user?.primaryGuild || member.user?.primary_guild || null;
   const tagRoleId = config.serverTagRoles?.[member.guild.id];
   if (tagRoleId && primaryGuild?.identity_guild_id === member.guild.id && primaryGuild.identity_enabled === true) {
@@ -450,7 +406,6 @@ export async function handleGuildMemberAdd(member) {
   await sendConfiguredLog(member.guild, "📥 Entró " + member.user.tag + " (" + member.id + ").");
 }
 export async function handleGuildMemberRemove(member) {
-  if (!configuredGuildIds().includes(member.guild.id)) return;
   const settings = guildSettings("guildEvents", member.guild.id);
   if (settings.goodbyeChannelId) {
     const channel = await member.guild.channels.fetch(settings.goodbyeChannelId).catch(() => null);
@@ -459,7 +414,6 @@ export async function handleGuildMemberRemove(member) {
   await sendConfiguredLog(member.guild, "📤 Salió " + member.user.tag + " (" + member.id + ").");
 }
 export async function handleGuildMemberUpdate(oldMember, newMember) {
-  if (!configuredGuildIds().includes(newMember.guild.id)) return;
   const before = oldMember.user?.primaryGuild || oldMember.user?.primary_guild || null;
   const after = newMember.user?.primaryGuild || newMember.user?.primary_guild || null;
   const roleId = config.serverTagRoles?.[newMember.guild.id];
@@ -551,7 +505,7 @@ async function handleSecurityMessage(message) {
 export function startCommunityFeatures(client) {
   if (revivalInterval) clearInterval(revivalInterval);
   revivalInterval = setInterval(async () => {
-    for (const guildId of configuredGuildIds()) {
+    for (const guildId of client.guilds.cache.keys()) {
       const guildState = getGuildState(guildId);
       if (config.chatRevival.enabled && guildState.lastActivityAt && config.chatRevival.channelIds?.[guildId]) {
         const activityAt = Number(guildState.lastActivityAt);
@@ -596,7 +550,7 @@ export function startCommunityFeatures(client) {
 }
 
 export async function handleCommunityMessage(message) {
-  if (!message.guild || !configuredGuildIds().includes(message.guild.id) || message.author.bot) return;
+  if (!message.guild || message.author.bot) return;
   if (await handleSecurityMessage(message)) return true;
   await handleVerificationMessage(message);
   const rules = config.autoReactions?.[message.guild.id] || [];
@@ -614,7 +568,7 @@ export async function handleCommunityMessage(message) {
 }
 
 export async function handleBumpMessage(message) {
-  if (!message.guild || !configuredGuildIds().includes(message.guild.id) || message.author.id !== config.bump.botId) return false;
+  if (!message.guild || message.author.id !== (config.bump.botId || "302050872383242240")) return false;
   const text = [message.content, ...message.embeds.map(embed => [embed.title, embed.description, ...(embed.fields || []).map(field => field.value)].filter(Boolean).join(" "))].join(" ").toLowerCase();
   const confirmed = /bump done|bump successful|successfully bumped|has been bumped|bump realizado|bump completado/.test(text);
   if (!confirmed) return false;
