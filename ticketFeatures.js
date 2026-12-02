@@ -89,7 +89,7 @@ async function log(guild, cfg, embed) {
 function ticketEmbed(guildId, cfg, key, user, description, number, date, guild) {
   const saved = cfg.ticketCustomEmbed || template(guildId, cfg.ticketEmbedKey), type = cfg.types[key] || DEFAULT_TYPES.otro;
   const context = { ticketNumber: String(number).padStart(3, "0"), ticketType: type.label, ticketDescription: String(description || "") };
-  const embed = makeEmbed(saved, "🎟️ " + type.label, "Tu solicitud fue recibida. El equipo correspondiente te atenderá aquí.", { guild, member: user, extra: context });
+  const embed = makeEmbed(saved, "🎟️ " + type.label, "Tu solicitud fue recibida. El equipo correspondiente te atenderá aquí.", { guild, member: user, roleId: cfg.supportRoleIds?.[0] || cfg.supportRoleId || null, extra: context });
   embed.addFields(
     { name: "Número", value: String(number).padStart(3, "0"), inline: true },
     { name: "Abierto por", value: "<@" + user.id + ">", inline: true },
