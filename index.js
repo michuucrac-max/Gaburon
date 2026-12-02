@@ -28,6 +28,7 @@ import {
 import { flushConfigToGitHub } from "./githubStorage.js";
 import { serverToolSlashCommands, handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
 import { ticketsSlashCommands, handleTicketsInteraction } from "./ticketFeatures.js";
+import { embedSlashCommands, handleEmbedBuilderInteraction } from "./embedBuilder.js";
 import { registerDashboard, startCommunityFeatures, handleCommunityMessage, handleBumpMessage, handleDashboardInteraction, handleAutoReactInteraction, handleVerificationInteraction, handleGuildMemberAdd, handleGuildMemberRemove, handleGuildMemberUpdate } from "./communityFeatures.js";
 
 /* ==========================
@@ -399,7 +400,7 @@ for (const cmd of cmdData) {
 }
 
 // Herramientas administrativas migradas desde Molly.
-commands.push(...serverToolSlashCommands, ...ticketsSlashCommands);
+commands.push(...serverToolSlashCommands, ...ticketsSlashCommands, ...embedSlashCommands);
 
 /* ==========================
             READY
@@ -439,6 +440,7 @@ client.once(Events.ClientReady, async () => {
 ========================== */
 client.on(Events.InteractionCreate, async interaction => {
   try {
+    if (await handleEmbedBuilderInteraction(interaction)) return;
     if (await handleDashboardInteraction(interaction)) return;
     if (await handleVerificationInteraction(interaction)) return;
     if (await handleAutoReactInteraction(interaction)) return;
