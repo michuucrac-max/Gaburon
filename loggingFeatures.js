@@ -40,6 +40,7 @@ export const loggingSlashCommands=[
     .addSubcommand(s=>s.setName("desactivar").setDescription("Desactivar todos los registros"))
     .toJSON()
 ];
+export function setLogsChannel(guildId, channelId) { const c=config(guildId); c.channelId=channelId; c.enabled=true; save(); }
 export async function handleLogsInteraction(i) {
   if(!i.isChatInputCommand()||i.commandName!=="logs") return false;
   if(!i.guild){await i.reply({content:"Usá este comando dentro de un servidor.",ephemeral:true});return true;}
