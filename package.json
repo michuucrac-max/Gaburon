@@ -1,6 +1,6 @@
 {
   "name": "gaburon",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Gaburon — guardián de seguridad y administración inspirado en Made in Abyss",
   "main": "index.js",
   "type": "module",
