@@ -39,6 +39,9 @@
 - Mensajes automáticos de bienvenida.
 - Estado y estadísticas del servidor.
 
+### Presencia del bot
+Gaburon rota automáticamente sus estados informativos cada 45 segundos para mostrar qué áreas supervisa: seguridad y moderación, panel administrativo, tickets, verificación y cantidad de servidores conectados.
+
 ## Comandos principales
 
 El comando **/dashboard** abre el panel privado de administración y reúne la configuración de seguridad, comunidad, tickets y herramientas.
