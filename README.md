@@ -32,11 +32,15 @@
 - Constructor de paneles y mensajes.
 - Placeholders para personalizar mensajes automáticos.
 
-### Contadores y herramientas
+### Logs configurables
+- Canal de registros independiente por servidor.
+- Categorías activables por separado: mensajes editados/eliminados, miembros, moderación, canales, roles y actividad de voz.
+- Comandos `/logs configurar`, `/logs estado` y `/logs desactivar`.
+
+### Herramientas administrativas
 - Contadores de miembros, personas, bots, baneos y roles.
 - Actualización periódica de contadores.
-- Juego de conteo con operaciones matemáticas.
-- Mensajes automáticos de bienvenida.
+- Mensajes automáticos de bienvenida y despedida.
 - Estado y estadísticas del servidor.
 
 ### Presencia del bot
@@ -60,6 +64,9 @@ El comando **/dashboard** abre el panel administrativo del servidor actual. Los 
 | `/counting configurar` | Configurar el canal de conteo |
 | `/automessage bienvenida` | Configurar mensajes de bienvenida |
 | `/serverstatus` | Consultar estadísticas del servidor |
+| `/logs configurar` | Elegir canal y eventos que se registrarán |
+| `/logs estado` | Consultar la configuración de logs |
+| `/logs desactivar` | Desactivar los registros automáticos |
 | `/tickets setup` | Configurar y publicar el panel de tickets |
 | `/tickets tipos` | Personalizar los tipos de solicitud |
 
@@ -102,4 +109,4 @@ Realiza copias de seguridad antes de sustituir archivos de datos existentes.
 
 ## Identidad
 
-Gaburon no pretende ser un bot social o de economía. Su propósito es mantener el orden, facilitar la administración y ayudar al equipo de moderación a proteger el servidor, con una interfaz y mensajes coherentes con su temática de *Made in Abyss*.
+Gaburon es exclusivamente un bot de administración, moderación y seguridad. No incluye perfiles, economía, XP, rangos ni sistemas sociales.
