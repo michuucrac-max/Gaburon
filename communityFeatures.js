@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomInt } from "node:crypto";
-import { getSavedEmbeds, getSavedEmbed } from "./embedStorage.js";
+import { getSavedEmbeds, getSavedEmbed, buildSavedEmbed, applyEmbedPlaceholders } from "./embedStorage.js";
 import { ticketsSlashCommands } from "./ticketFeatures.js";
 import { serverToolSlashCommands } from "./serverToolsFeatures.js";
 import { loggingSlashCommands, setLogsChannel } from "./loggingFeatures.js";
@@ -279,7 +279,7 @@ export async function registerDashboard(client, extraCommands = []) {
     // Combinar los comandos activos, descartando alias antiguos y nombres duplicados.
     const allCommands = [...commands, ...ticketsSlashCommands, ...serverToolSlashCommands, ...loggingSlashCommands, ...(Array.isArray(extraCommands) ? extraCommands : [])];
     // Gaburon es exclusivamente administrativo: no publicar sistemas sociales, perfiles, XP ni economía.
-    const allowedCommands = new Set(["help","dashboard","embed","autoreact","verification","security","bump","ping","community","security-config","tagrole","alliance","interactionrole","ban","purge","purgeall","unban","giveaway","automod","counter","counting","automessage","serverstatus","tickets","logs"]);
+    const allowedCommands = new Set(["help","dashboard","embed","placeholders","autoreact","verification","security","bump","ping","community","security-config","tagrole","alliance","interactionrole","ban","purge","purgeall","unban","giveaway","automod","counter","counting","automessage","serverstatus","tickets","logs"]);
     const seenCommandNames = new Set();
     const activeCommands = allCommands.filter(command => {
       const name = String(command?.name || "").toLowerCase();
@@ -352,36 +352,27 @@ async function sendConfiguredLog(guild, content) {
 }
 async function sendGuildEvent(channel, settings, prefix, fallback, guild, member, allowedUsers = []) {
   const title=settings[prefix+"EmbedTitle"]||"", description=settings[prefix+"EmbedDescription"]||"";
-  const roleId=settings[prefix+"RoleId"];
-  const templateId=settings[prefix+"EmbedTemplateId"];
+  const roleId=settings[prefix+"RoleId"], templateId=settings[prefix+"EmbedTemplateId"];
   const savedTemplate=templateId?getSavedEmbed(guild.id,templateId):null;
+  const context={guild,channel,member,roleId};
+  const allowedMentions={users:allowedUsers,roles:roleId?[roleId]:[]};
   if(savedTemplate){
-    const embed=new EmbedBuilder().setColor(Number.parseInt(savedTemplate.color||"E8A8D8",16)||0xE8A8D8);
-    if(savedTemplate.title)embed.setTitle(fillEventText(savedTemplate.title,guild,channel,member,roleId).slice(0,256));
-    if(savedTemplate.description)embed.setDescription(fillEventText(savedTemplate.description,guild,channel,member,roleId).slice(0,4096));
-    if(savedTemplate.image)embed.setImage(savedTemplate.image);
-    await channel.send({embeds:[embed],allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
+    const embed=buildSavedEmbed(savedTemplate,context);
+    if(!savedTemplate.footer)embed.setFooter({text:"Gaburon • "+savedTemplate.name});
+    await channel.send({embeds:[embed],allowedMentions}).catch(()=>{});
     return;
   }
   if(title||description||settings[prefix+"EmbedImage"]){
     const rawColor=String(settings[prefix+"EmbedColor"]||"E8A8D8").replace(/^#/,"");
-    const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(rawColor)?parseInt(rawColor,16):0xE8A8D8);
-    if(title)embed.setTitle(fillEventText(title,guild,channel,member,roleId).slice(0,256));
-    if(description)embed.setDescription(fillEventText(description,guild,channel,member,roleId).slice(0,4096));
-    if(settings[prefix+"EmbedImage"])embed.setImage(settings[prefix+"EmbedImage"]);
-    await channel.send({embeds:[embed],allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
+    const embed=buildSavedEmbed({title,description,color:rawColor,image:settings[prefix+"EmbedImage"]||""},context);
+    await channel.send({embeds:[embed],allowedMentions}).catch(()=>{});
   }else{
-    const template=settings[prefix+"Message"]||fallback;
-    await channel.send({content:fillEventText(template,guild,channel,member,roleId),allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
+    const messageTemplate=settings[prefix+"Message"]||fallback;
+    await channel.send({content:fillEventText(messageTemplate,guild,channel,member,roleId),allowedMentions}).catch(()=>{});
   }
 }
 function fillEventText(template, guild, channel, member, roleId = null) {
-  return applyPlaceholders(template, guild, channel, {
-    member: member ? "<@" + member.id + ">" : "",
-    user: member ? "<@" + member.id + ">" : "",
-    role: roleId ? "<@&" + roleId + ">" : ""
-  }).replaceAll("{username}", member?.user?.username || "")
-    .replaceAll("{userId}", member?.id || "");
+  return applyEmbedPlaceholders(template, { guild, channel, member, roleId });
 }
 export async function handleGuildMemberAdd(member) {
   const primaryGuild = member.user?.primaryGuild || member.user?.primary_guild || null;
@@ -405,7 +396,8 @@ export async function handleGuildMemberAdd(member) {
     const savedDmEmbed=settings.welcomeDmEmbedTemplateId?getSavedEmbed(member.guild.id,settings.welcomeDmEmbedTemplateId):null;
     const title=savedDmEmbed?.title||settings.welcomeDmEmbedTitle||"",description=savedDmEmbed?.description||settings.welcomeDmEmbedDescription||"",image=savedDmEmbed?.image||settings.welcomeDmEmbedImage||"";
     const payload={content,allowedMentions:{users:[member.id]}};
-    if(title||description||image){const color=String(savedDmEmbed?.color||settings.welcomeDmEmbedColor||"E8A8D8").replace(/^#/,"");const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(color)?parseInt(color,16):0xE8A8D8);if(title)embed.setTitle(replace(title).slice(0,256));if(description)embed.setDescription(replace(description).slice(0,4096));if(image)embed.setImage(image);payload.embeds=[embed];}
+    if(savedDmEmbed){payload.embeds=[buildSavedEmbed(savedDmEmbed,{guild:member.guild,member})];}
+    else if(title||description||image){payload.embeds=[buildSavedEmbed({title,description,image,color:settings.welcomeDmEmbedColor||"E8A8D8"},{guild:member.guild,member})];}
     await member.user.send(payload).catch(()=>{});
   }
 }
