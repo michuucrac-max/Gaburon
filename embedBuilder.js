@@ -2,7 +2,7 @@ import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder,
   TextInputBuilder, TextInputStyle, SlashCommandBuilder, PermissionFlagsBits
 } from "discord.js";
-import { saveEmbedTemplate } from "./embedStorage.js";
+import { saveEmbedTemplate, buildSavedEmbed, EMBED_PLACEHOLDERS } from "./embedStorage.js";
 
 const drafts = new Map();
 const PREFIX = "gaburon_embed";
@@ -13,31 +13,30 @@ export const embedSlashCommands = [
     .addSubcommand(s => s.setName("create").setDescription("Abrir el constructor visual"))
     .addSubcommand(s => s.setName("edit").setDescription("Editar un embed de Gaburon").addStringOption(o => o.setName("mensaje").setDescription("ID del mensaje").setRequired(true)).addStringOption(o => o.setName("titulo").setDescription("Nuevo título").setMaxLength(256)).addStringOption(o => o.setName("descripcion").setDescription("Nueva descripción").setMaxLength(4096)))
     .addSubcommand(s => s.setName("delete").setDescription("Eliminar un embed de Gaburon").addStringOption(o => o.setName("mensaje").setDescription("ID del mensaje").setRequired(true)))
-    .toJSON()
+    .toJSON(),
+  new SlashCommandBuilder().setName("placeholders").setDescription("Ver las variables disponibles para embeds y mensajes").setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages).toJSON()
 ];
 
 function freshDraft() {
-  return { title:"", description:"", color:"596B83", url:"", image:"", thumbnail:"", author:"", authorUrl:"", footer:"", timestamp:false, fields:[], buttons:[] };
+  return { title:"", description:"", color:"596B83", url:"", image:"", thumbnail:"", author:"", authorUrl:"", authorIcon:"", footer:"", footerIcon:"", timestamp:false, fields:[], buttons:[] };
 }
-function makeEmbed(d) {
-  const e = new EmbedBuilder().setColor(/^([0-9a-f]{6})$/i.test(d.color) ? parseInt(d.color,16) : COLORS.panel);
-  if (d.title) e.setTitle(d.title.slice(0,256));
-  if (d.description) e.setDescription(d.description.slice(0,4096));
-  if (d.url && /^https:\/\//i.test(d.url)) e.setURL(d.url);
-  if (d.image && /^https:\/\//i.test(d.image)) e.setImage(d.image);
-  if (d.thumbnail && /^https:\/\//i.test(d.thumbnail)) e.setThumbnail(d.thumbnail);
-  if (d.author) e.setAuthor({name:d.author.slice(0,256), ...(d.authorUrl && /^https:\/\//i.test(d.authorUrl) ? {url:d.authorUrl} : {})});
-  if (d.footer) e.setFooter({text:d.footer.slice(0,2048)});
-  if (d.timestamp) e.setTimestamp();
-  if (Array.isArray(d.fields) && d.fields.length) e.addFields(d.fields.slice(0,25).map(f=>({name:String(f.name).slice(0,256),value:String(f.value).slice(0,1024),inline:Boolean(f.inline)})));
-  return e;
+function makeEmbed(d, context = {}) {
+  const embed = buildSavedEmbed(d, context);
+  if (!d.title && !d.description && !d.fields?.length) embed.setDescription("Usa los controles para completar tu embed.");
+  return embed;
+}
+function interactionContext(i) {
+  return { guild: i.guild || null, channel: i.channel || null, member: i.member || i.user || null };
+}
+function placeholderHelp() {
+  return EMBED_PLACEHOLDERS.map(([token, description]) => "`" + token + "` — " + description).join("\n");
 }
 function rows(id) {
   const b=(action,label,style=ButtonStyle.Secondary)=>new ButtonBuilder().setCustomId(PREFIX+":"+id+":"+action).setLabel(label).setStyle(style);
   return [
     new ActionRowBuilder().addComponents(b("title","Título"),b("description","Descripción"),b("color","Color"),b("image","Imagen"),b("thumbnail","Miniatura")),
     new ActionRowBuilder().addComponents(b("author","Autor"),b("footer","Pie"),b("fields","Campos"),b("url","URL"),b("timestamp","Marca de tiempo")),
-    new ActionRowBuilder().addComponents(b("button","Botón de enlace"),b("preview","Vista previa"),b("save","Guardar plantilla",ButtonStyle.Primary),b("publish","Publicar",ButtonStyle.Success))
+    new ActionRowBuilder().addComponents(b("button","Botón de enlace"),b("placeholders","Variables"),b("preview","Vista previa"),b("save","Guardar plantilla",ButtonStyle.Primary),b("publish","Publicar",ButtonStyle.Success))
   ];
 }
 function modal(id, action, draft) {
@@ -50,7 +49,7 @@ function modal(id, action, draft) {
   if(action==="save") m.addComponents(field("name","Nombre de la plantilla",TextInputStyle.Short,80,true));
   else if(action==="fields") m.addComponents(field("value","Campos: nombre | valor | inline (uno por línea)",TextInputStyle.Paragraph,4000,false,draft.fields.map(f=>f.name+" | "+f.value+" | "+(f.inline?"true":"false")).join("\n")));
   else if(action==="button") m.addComponents(field("label","Texto del botón",TextInputStyle.Short,80,true),field("url","URL HTTPS",TextInputStyle.Short,500,true));
-  else if(action==="author") m.addComponents(field("value","Nombre del autor",TextInputStyle.Short,256,false,draft.author),field("url","URL del autor (opcional)",TextInputStyle.Short,500,false,draft.authorUrl));
+  else if(action==="author") m.addComponents(field("value","Nombre del autor",TextInputStyle.Short,256,false,draft.author),field("url","URL del autor (opcional)",TextInputStyle.Short,500,false,draft.authorUrl),field("icon","Icono HTTPS del autor",TextInputStyle.Short,500,false,draft.authorIcon));
   else {
     const map={title:["Título",TextInputStyle.Short,256,draft.title],description:["Descripción",TextInputStyle.Paragraph,4000,draft.description],color:["Color hexadecimal",TextInputStyle.Short,7,draft.color],image:["Imagen HTTPS",TextInputStyle.Short,500,draft.image],thumbnail:["Miniatura HTTPS",TextInputStyle.Short,500,draft.thumbnail],footer:["Texto del pie",TextInputStyle.Short,2048,draft.footer],url:["URL del título (HTTPS)",TextInputStyle.Short,500,draft.url]};
     const [label,style,max,value]=map[action]||["Valor",TextInputStyle.Short,1000,""];
@@ -64,10 +63,14 @@ function validHttps(value) {
 }
 async function showDraft(interaction,id,contentText="Constructor de embeds de Gaburon. Usa los controles para editar y publicar.") {
   const d=drafts.get(id);
-  await interaction.reply({content:contentText,embeds:[makeEmbed(d)],components:rows(id),ephemeral:true});
+  await interaction.reply({content:contentText,embeds:[makeEmbed(d,interactionContext(interaction))],components:rows(id),ephemeral:true});
 }
 export async function handleEmbedBuilderInteraction(i) {
   if (!i.isChatInputCommand() && !i.isButton() && !i.isModalSubmit()) return false;
+  if (i.isChatInputCommand() && i.commandName==="placeholders") {
+    if (!i.guild || !i.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) { await i.reply({content:"Necesitas Gestionar mensajes para consultar las variables.",ephemeral:true}); return true; }
+    await i.reply({content:"**Variables disponibles para embeds y mensajes:**\\n"+placeholderHelp(),ephemeral:true}); return true;
+  }
   if (i.isChatInputCommand() && i.commandName==="embed") {
     if (!i.guild || !i.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) {
       await i.reply({content:"Necesitas Gestionar mensajes para administrar embeds.",ephemeral:true}); return true;
@@ -96,12 +99,13 @@ export async function handleEmbedBuilderInteraction(i) {
     if(i.user.id!==owner){await i.reply({content:"Este constructor pertenece a otra persona.",ephemeral:true});return true;}
     const d=drafts.get(owner);
     if(!d){await i.reply({content:"La sesión expiró. Ejecuta /embed create de nuevo.",ephemeral:true});return true;}
-    if(action==="preview"){await i.update({embeds:[makeEmbed(d)],components:rows(owner)});return true;}
-    if(action==="timestamp"){d.timestamp=!d.timestamp;await i.update({embeds:[makeEmbed(d)],components:rows(owner)});return true;}
+    if(action==="placeholders"){await i.reply({content:"**Variables disponibles:**\\n"+placeholderHelp(),ephemeral:true});return true;}
+    if(action==="preview"){await i.update({embeds:[makeEmbed(d,interactionContext(i))],components:rows(owner)});return true;}
+    if(action==="timestamp"){d.timestamp=!d.timestamp;await i.update({embeds:[makeEmbed(d,interactionContext(i))],components:rows(owner)});return true;}
     if(action==="publish"){
       const components=d.buttons.length?[new ActionRowBuilder().addComponents(d.buttons.slice(0,5).map(x=>new ButtonBuilder().setLabel(x.label).setStyle(ButtonStyle.Link).setURL(x.url)))]:[];
-      await i.channel.send({embeds:[makeEmbed(d)],components});
-      await i.update({content:"Embed publicado.",embeds:[makeEmbed(d)],components:[]});drafts.delete(owner);return true;
+      await i.channel.send({embeds:[makeEmbed(d,interactionContext(i))],components});
+      await i.update({content:"Embed publicado.",embeds:[makeEmbed(d,interactionContext(i))],components:[]});drafts.delete(owner);return true;
     }
     await i.showModal(modal(owner,action,d));return true;
   }
@@ -122,8 +126,8 @@ export async function handleEmbedBuilderInteraction(i) {
       if(!validHttps(url)||d.buttons.length>=5){await i.reply({content:"Usa una URL HTTPS válida. El máximo es cinco botones.",ephemeral:true});return true;}
       d.buttons.push({label,url});
     } else if(action==="author"){
-      d.author=i.fields.getTextInputValue("value").trim();d.authorUrl=i.fields.getTextInputValue("url").trim();
-      if(!validHttps(d.authorUrl)){await i.reply({content:"La URL del autor debe ser HTTPS.",ephemeral:true});return true;}
+      d.author=i.fields.getTextInputValue("value").trim();d.authorUrl=i.fields.getTextInputValue("url").trim();d.authorIcon=i.fields.getTextInputValue("icon").trim();
+      if(!validHttps(d.authorUrl)||!validHttps(d.authorIcon)){await i.reply({content:"Las URL del autor deben ser HTTPS.",ephemeral:true});return true;}
     } else {
       const value=i.fields.getTextInputValue("value").trim();
       if(action==="color"&&!/^#?[0-9a-f]{6}$/i.test(value)){await i.reply({content:"El color debe tener seis caracteres hexadecimales.",ephemeral:true});return true;}
