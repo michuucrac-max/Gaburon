@@ -433,6 +433,8 @@ client.once(Events.ClientReady, async () => {
 ========================== */
 client.on(Events.InteractionCreate, async interaction => {
   try {
+    if (await handleServerToolsSlash(interaction)) return;
+    if (await handleTicketsInteraction(interaction)) return;
     await executeLogic(interaction, client);
   } catch (err) {
     console.error("❌ Error en una interacción:", err);
@@ -474,7 +476,7 @@ client.on(Events.MessageCreate, async message => {
 
     try {
 
-        await handleAutoModMessage(message);
+        await handleAutoModMessage(message);\n        await handleServerToolsMessage(message);
 
     } catch (error) {
 
@@ -507,7 +509,7 @@ client.on(Events.GuildMemberAdd, async member => {
 
     // Actualizar contadores y enviar bienvenida
     await updateCounters(member.guild).catch(err => console.error("guildMemberAdd updateCounters:", err));
-    await sendWelcome(member).catch(err => console.error("sendWelcome error:", err));
+    await sendWelcome(member).catch(err => console.error("sendWelcome error:", err));\n    await handleServerToolsMemberAdd(member);
   } catch (err) {
     console.error("guildMemberAdd handler error:", err);
   }
@@ -522,7 +524,7 @@ client.on(Events.GuildMemberRemove, async member => {
     }
 
     await updateCounters(member.guild).catch(err => console.error("guildMemberRemove updateCounters:", err));
-    await sendFarewell(member).catch(err => console.error("sendFarewell error:", err));
+    await sendFarewell(member).catch(err => console.error("sendFarewell error:", err));\n    await handleServerToolsMemberRemove(member);
   } catch (err) {
     console.error("guildMemberRemove handler error:", err);
   }
@@ -547,7 +549,7 @@ client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
       if (fetched) oldMember = fetched;
     }
 
-    await handleBoost(oldMember, newMember).catch(err => console.error("handleBoost error:", err));
+    await handleBoost(oldMember, newMember).catch(err => console.error("handleBoost error:", err));\n    await handleServerToolsMemberUpdate(oldMember, newMember);
   } catch (err) {
     console.error("guildMemberUpdate handler error:", err);
   }
