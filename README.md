@@ -111,3 +111,12 @@ Realiza copias de seguridad antes de sustituir archivos de datos existentes.
 ## Identidad
 
 Gaburon es exclusivamente un bot de administración, moderación y seguridad. No incluye perfiles, economía, XP, rangos ni sistemas sociales.
+
+
+## Placeholders y plantillas de embeds
+
+El constructor `/embed create` permite usar variables dinámicas en títulos, descripciones, autor, pie y campos. Se reemplazan al previsualizar o publicar el embed, y también al utilizar una plantilla en bienvenidas, despedidas y tickets.
+
+Usa `/placeholders` para consultar el catálogo de variables. Incluye `{server}`, `{member}`, `{username}`, `{userId}`, `{memberCount}`, `{channel}`, `{date}`, `{time}`, `{role}`, `{ticketNumber}`, `{ticketType}` y `{ticketDescription}`.
+
+Las plantillas guardadas son independientes por servidor y conservan las opciones del embed: color, título, descripción, URL, imagen, miniatura, autor, pie, marca de tiempo y campos.
