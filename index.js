@@ -46,6 +46,7 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildInvites,
     GatewayIntentBits.GuildModeration,
     GatewayIntentBits.GuildMessageReactions,
     GatewayIntentBits.GuildVoiceStates,
@@ -420,7 +421,7 @@ client.once(Events.ClientReady, async () => {
     console.log(`📦 Comandos registrados: ${commands.length}`);
     console.log("========================================");
     startServerTools(client);
-    await registerDashboard(client);
+    await registerDashboard(client, commands);
     startCommunityFeatures(client);
 
     // Actualizar contadores al iniciar en todas las guilds
