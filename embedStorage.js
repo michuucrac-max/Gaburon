@@ -47,7 +47,9 @@ export function saveEmbedTemplate(guildId, name, draft) {
     url: String(draft.url || "").slice(0, 1000),
     author: String(draft.author || "").slice(0, 256),
     authorUrl: String(draft.authorUrl || "").slice(0, 1000),
+    authorIcon: String(draft.authorIcon || "").slice(0, 1000),
     footer: String(draft.footer || "").slice(0, 2048),
+    footerIcon: String(draft.footerIcon || "").slice(0, 1000),
     timestamp: Boolean(draft.timestamp),
     fields: Array.isArray(draft.fields) ? draft.fields.slice(0, 25) : [],
     buttons: Array.isArray(draft.buttons) ? draft.buttons.slice(0, 5) : [],
@@ -92,7 +94,7 @@ export function applyEmbedPlaceholders(template, context = {}) {
     ...extra
   };
   const lookup = Object.fromEntries(Object.entries(values).map(([key, value]) => [key.toLowerCase(), String(value ?? "")]));
-  return String(template ?? "").replace(/\\{([a-z][a-z0-9]*)\\}/gi, (match, key) =>
+  return String(template ?? "").replace(/\{([a-z][a-z0-9]*)\}/gi, (match, key) =>
     Object.prototype.hasOwnProperty.call(lookup, key.toLowerCase()) ? lookup[key.toLowerCase()] : match
   );
 }
