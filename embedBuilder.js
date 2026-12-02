@@ -50,6 +50,7 @@ function modal(id, action, draft) {
   else if(action==="fields") m.addComponents(field("value","Campos: nombre | valor | inline (uno por línea)",TextInputStyle.Paragraph,4000,false,draft.fields.map(f=>f.name+" | "+f.value+" | "+(f.inline?"true":"false")).join("\n")));
   else if(action==="button") m.addComponents(field("label","Texto del botón",TextInputStyle.Short,80,true),field("url","URL HTTPS",TextInputStyle.Short,500,true));
   else if(action==="author") m.addComponents(field("value","Nombre del autor",TextInputStyle.Short,256,false,draft.author),field("url","URL del autor (opcional)",TextInputStyle.Short,500,false,draft.authorUrl),field("icon","Icono HTTPS del autor",TextInputStyle.Short,500,false,draft.authorIcon));
+  else if(action==="footer") m.addComponents(field("value","Texto del pie",TextInputStyle.Short,2048,false,draft.footer),field("icon","Icono HTTPS del pie",TextInputStyle.Short,500,false,draft.footerIcon));
   else {
     const map={title:["Título",TextInputStyle.Short,256,draft.title],description:["Descripción",TextInputStyle.Paragraph,4000,draft.description],color:["Color hexadecimal",TextInputStyle.Short,7,draft.color],image:["Imagen HTTPS",TextInputStyle.Short,500,draft.image],thumbnail:["Miniatura HTTPS",TextInputStyle.Short,500,draft.thumbnail],footer:["Texto del pie",TextInputStyle.Short,2048,draft.footer],url:["URL del título (HTTPS)",TextInputStyle.Short,500,draft.url]};
     const [label,style,max,value]=map[action]||["Valor",TextInputStyle.Short,1000,""];
@@ -69,7 +70,7 @@ export async function handleEmbedBuilderInteraction(i) {
   if (!i.isChatInputCommand() && !i.isButton() && !i.isModalSubmit()) return false;
   if (i.isChatInputCommand() && i.commandName==="placeholders") {
     if (!i.guild || !i.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) { await i.reply({content:"Necesitas Gestionar mensajes para consultar las variables.",ephemeral:true}); return true; }
-    await i.reply({content:"**Variables disponibles para embeds y mensajes:**\\n"+placeholderHelp(),ephemeral:true}); return true;
+    await i.reply({content:"**Variables disponibles para embeds y mensajes:**\n"+placeholderHelp(),ephemeral:true}); return true;
   }
   if (i.isChatInputCommand() && i.commandName==="embed") {
     if (!i.guild || !i.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) {
@@ -91,7 +92,7 @@ export async function handleEmbedBuilderInteraction(i) {
     }
     const old=message.embeds[0].toJSON();
     const d={...freshDraft(),title:i.options.getString("titulo")??old.title??"",description:i.options.getString("descripcion")??old.description??"",color:(old.color??COLORS.panel).toString(16).padStart(6,"0"),url:old.url??"",image:old.image?.url??"",thumbnail:old.thumbnail?.url??"",footer:old.footer?.text??"",author:old.author?.name??""};
-    await message.edit({embeds:[makeEmbed(d)]});
+    await message.edit({embeds:[makeEmbed(d,interactionContext(i))]});
     await i.reply({content:"Embed actualizado.",ephemeral:true}); return true;
   }
   if(i.isButton() && i.customId.startsWith(PREFIX+":")) {
@@ -99,7 +100,7 @@ export async function handleEmbedBuilderInteraction(i) {
     if(i.user.id!==owner){await i.reply({content:"Este constructor pertenece a otra persona.",ephemeral:true});return true;}
     const d=drafts.get(owner);
     if(!d){await i.reply({content:"La sesión expiró. Ejecuta /embed create de nuevo.",ephemeral:true});return true;}
-    if(action==="placeholders"){await i.reply({content:"**Variables disponibles:**\\n"+placeholderHelp(),ephemeral:true});return true;}
+    if(action==="placeholders"){await i.reply({content:"**Variables disponibles:**\n"+placeholderHelp(),ephemeral:true});return true;}
     if(action==="preview"){await i.update({embeds:[makeEmbed(d,interactionContext(i))],components:rows(owner)});return true;}
     if(action==="timestamp"){d.timestamp=!d.timestamp;await i.update({embeds:[makeEmbed(d,interactionContext(i))],components:rows(owner)});return true;}
     if(action==="publish"){
@@ -128,6 +129,9 @@ export async function handleEmbedBuilderInteraction(i) {
     } else if(action==="author"){
       d.author=i.fields.getTextInputValue("value").trim();d.authorUrl=i.fields.getTextInputValue("url").trim();d.authorIcon=i.fields.getTextInputValue("icon").trim();
       if(!validHttps(d.authorUrl)||!validHttps(d.authorIcon)){await i.reply({content:"Las URL del autor deben ser HTTPS.",ephemeral:true});return true;}
+    } else if(action==="footer"){
+      d.footer=i.fields.getTextInputValue("value").trim();d.footerIcon=i.fields.getTextInputValue("icon").trim();
+      if(!validHttps(d.footerIcon)){await i.reply({content:"La URL del icono del pie debe ser HTTPS.",ephemeral:true});return true;}
     } else {
       const value=i.fields.getTextInputValue("value").trim();
       if(action==="color"&&!/^#?[0-9a-f]{6}$/i.test(value)){await i.reply({content:"El color debe tener seis caracteres hexadecimales.",ephemeral:true});return true;}
