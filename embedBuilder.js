@@ -42,7 +42,11 @@ function rows(id) {
 }
 function modal(id, action, draft) {
   const m=new ModalBuilder().setCustomId(PREFIX+"_modal:"+id+":"+action).setTitle("Gaburon · "+action);
-  const field=(key,label,style=TextInputStyle.Short,max=1000,required=false,value="")=>new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId(key).setLabel(label).setStyle(style).setMaxLength(max).setRequired(required).setValue(String(value||"").slice(0,max)));
+  const field=(key,label,style=TextInputStyle.Short,max=1000,required=false,value="")=>{
+    const input=new TextInputBuilder().setCustomId(key).setLabel(label).setStyle(style).setMaxLength(max).setRequired(required);
+    if(value) input.setValue(String(value).slice(0,max));
+    return new ActionRowBuilder().addComponents(input);
+  };
   if(action==="save") m.addComponents(field("name","Nombre de la plantilla",TextInputStyle.Short,80,true));
   else if(action==="fields") m.addComponents(field("value","Campos: nombre | valor | inline (uno por línea)",TextInputStyle.Paragraph,4000,false,draft.fields.map(f=>f.name+" | "+f.value+" | "+(f.inline?"true":"false")).join("\n")));
   else if(action==="button") m.addComponents(field("label","Texto del botón",TextInputStyle.Short,80,true),field("url","URL HTTPS",TextInputStyle.Short,500,true));
