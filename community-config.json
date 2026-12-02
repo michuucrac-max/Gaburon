@@ -1,0 +1,25 @@
+{
+  "guildId": null,
+  "guildIds": [],
+  "chatRevival": {
+    "enabled": false,
+    "roleId": null,
+    "inactiveMinutes": 90,
+    "channelIds": {},
+    "message": ""
+  },
+  "bump": {
+    "enabled": false,
+    "botId": null,
+    "reminderMinutes": 120,
+    "message": ""
+  },
+  "dashboard": {
+    "enabled": true
+  },
+  "guildEvents": {},
+  "security": {},
+  "verification": {},
+  "autoReactions": {},
+  "serverTagRoles": {}
+}

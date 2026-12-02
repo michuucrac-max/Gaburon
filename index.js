@@ -12,7 +12,8 @@ import {
   REST,
   Routes,
   SlashCommandBuilder,
-  Partials
+  Partials,
+  ActivityType
 } from "discord.js";
 
 import {
@@ -25,9 +26,11 @@ import {
     handleAutoModMessage
 } from "./logic.js";
 
-import {
-    flushConfigToGitHub
-} from "./githubStorage.js";
+import { flushConfigToGitHub } from "./githubStorage.js";
+import { serverToolSlashCommands, handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
+import { ticketsSlashCommands, handleTicketsInteraction } from "./ticketFeatures.js";
+import { embedSlashCommands, handleEmbedBuilderInteraction } from "./embedBuilder.js";
+import { registerDashboard, startCommunityFeatures, handleCommunityMessage, handleBumpMessage, handleDashboardInteraction, handleAutoReactInteraction, handleVerificationInteraction, handleGuildMemberAdd, handleGuildMemberRemove, handleGuildMemberUpdate, handleInteractionRoleReaction } from "./communityFeatures.js";
 
 /* ==========================
            CONFIG
@@ -44,9 +47,13 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildInvites,
+    GatewayIntentBits.GuildModeration,
+    GatewayIntentBits.GuildMessageReactions,
     GatewayIntentBits.GuildVoiceStates,
     GatewayIntentBits.MessageContent
-  ]
+  ],
+  partials: [Partials.Message, Partials.Channel, Partials.Reaction]
 });
 
 /* ==========================
@@ -392,10 +399,33 @@ for (const cmd of cmdData) {
 
   }
 
-  commands.push(
-    builder.toJSON()
-  );
+  commands.push(builder.toJSON());
+}
 
+// Herramientas administrativas migradas desde Molly.
+commands.push(...serverToolSlashCommands, ...ticketsSlashCommands, ...embedSlashCommands);
+
+/* ==========================
+      ESTADOS ROTATIVOS
+========================== */
+const presenceMessages = [
+  () => ({ name: `${client.guilds.cache.size} servidores bajo supervisión`, type: ActivityType.Watching }),
+  () => ({ name: "seguridad y moderación", type: ActivityType.Watching }),
+  () => ({ name: "el panel administrativo", type: ActivityType.Watching }),
+  () => ({ name: "tickets y solicitudes de soporte", type: ActivityType.Listening }),
+  () => ({ name: "herramientas de protección", type: ActivityType.Playing }),
+  () => ({ name: "verificación y control de acceso", type: ActivityType.Watching })
+];
+let presenceIndex = 0;
+
+function rotatePresence() {
+  if (!client.user) return;
+  const activity = presenceMessages[presenceIndex % presenceMessages.length]();
+  client.user.setPresence({
+    activities: [activity],
+    status: "online"
+  });
+  presenceIndex = (presenceIndex + 1) % presenceMessages.length;
 }
 
 /* ==========================
@@ -413,7 +443,12 @@ client.once(Events.ClientReady, async () => {
     await rest.put(Routes.applicationCommands(CLIENT_ID), { body: commands });
     console.log(`✅ Bot conectado: ${client.user.tag}`);
     console.log(`📦 Comandos registrados: ${commands.length}`);
+    rotatePresence();
+    setInterval(rotatePresence, 45 * 1000);
     console.log("========================================");
+    startServerTools(client);
+    await registerDashboard(client, commands);
+    startCommunityFeatures(client);
 
     // Actualizar contadores al iniciar en todas las guilds
     for (const guild of client.guilds.cache.values()) {
@@ -433,6 +468,12 @@ client.once(Events.ClientReady, async () => {
 ========================== */
 client.on(Events.InteractionCreate, async interaction => {
   try {
+    if (await handleEmbedBuilderInteraction(interaction)) return;
+    if (await handleDashboardInteraction(interaction)) return;
+    if (await handleVerificationInteraction(interaction)) return;
+    if (await handleAutoReactInteraction(interaction)) return;
+    if (await handleServerToolsSlash(interaction)) return;
+    if (await handleTicketsInteraction(interaction)) return;
     await executeLogic(interaction, client);
   } catch (err) {
     console.error("❌ Error en una interacción:", err);
@@ -475,6 +516,9 @@ client.on(Events.MessageCreate, async message => {
     try {
 
         await handleAutoModMessage(message);
+        await handleServerToolsMessage(message);
+        await handleCommunityMessage(message);
+        await handleBumpMessage(message);
 
     } catch (error) {
 
@@ -508,6 +552,8 @@ client.on(Events.GuildMemberAdd, async member => {
     // Actualizar contadores y enviar bienvenida
     await updateCounters(member.guild).catch(err => console.error("guildMemberAdd updateCounters:", err));
     await sendWelcome(member).catch(err => console.error("sendWelcome error:", err));
+    await handleServerToolsMemberAdd(member);
+    await handleGuildMemberAdd(member);
   } catch (err) {
     console.error("guildMemberAdd handler error:", err);
   }
@@ -523,6 +569,8 @@ client.on(Events.GuildMemberRemove, async member => {
 
     await updateCounters(member.guild).catch(err => console.error("guildMemberRemove updateCounters:", err));
     await sendFarewell(member).catch(err => console.error("sendFarewell error:", err));
+    await handleServerToolsMemberRemove(member);
+    await handleGuildMemberRemove(member);
   } catch (err) {
     console.error("guildMemberRemove handler error:", err);
   }
@@ -548,10 +596,28 @@ client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
     }
 
     await handleBoost(oldMember, newMember).catch(err => console.error("handleBoost error:", err));
+    await handleServerToolsMemberUpdate(oldMember, newMember);
+    await handleGuildMemberUpdate(oldMember, newMember);
   } catch (err) {
     console.error("guildMemberUpdate handler error:", err);
   }
 });
+
+client.on(Events.MessageReactionAdd, async (reaction, user) => {
+  try {
+    if (reaction.partial) reaction = await reaction.fetch();
+    await handleInteractionRoleReaction(reaction, user, true);
+  } catch (error) { console.error("[GABURON] Error asignando rol por reacción:", error); }
+});
+client.on(Events.MessageReactionRemove, async (reaction, user) => {
+  try {
+    if (reaction.partial) reaction = await reaction.fetch();
+    await handleInteractionRoleReaction(reaction, user, false);
+  } catch (error) { console.error("[GABURON] Error retirando rol por reacción:", error); }
+});
+
+client.on(Events.GuildBanAdd, ban => handleServerToolsBanChange(ban.guild));
+client.on(Events.GuildBanRemove, ban => handleServerToolsBanChange(ban.guild));
 
 /* ==========================
       CIERRE SEGURO
