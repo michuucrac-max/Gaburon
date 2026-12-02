@@ -42,6 +42,14 @@ export function saveEmbedTemplate(guildId, name, draft) {
     description: String(draft.description || "").slice(0, 4096),
     color: String(draft.color || "E8A8D8").replace(/^#/, "").slice(0, 6),
     image: String(draft.image || "").slice(0, 1000),
+    thumbnail: String(draft.thumbnail || "").slice(0, 1000),
+    url: String(draft.url || "").slice(0, 1000),
+    author: String(draft.author || "").slice(0, 256),
+    authorUrl: String(draft.authorUrl || "").slice(0, 1000),
+    footer: String(draft.footer || "").slice(0, 2048),
+    timestamp: Boolean(draft.timestamp),
+    fields: Array.isArray(draft.fields) ? draft.fields.slice(0, 25) : [],
+    buttons: Array.isArray(draft.buttons) ? draft.buttons.slice(0, 5) : [],
     updatedAt: Date.now()
   };
   if (existing) Object.assign(existing, item);
