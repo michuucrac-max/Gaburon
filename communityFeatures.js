@@ -291,6 +291,16 @@ export async function registerDashboard(client, extraCommands = []) {
     // Gaburon es público y mult servidor: publicar comandos globales una sola vez.
     const globalRoute = Routes.applicationCommands(client.user.id);
     await rest.put(globalRoute, { body: activeCommands });
+    // Retirar comandos antiguos registrados por servidor para evitar que Discord muestre
+    // una copia global y otra específica del mismo comando (por ejemplo, dos /dashboard).
+    for (const guildId of client.guilds.cache.keys()) {
+      try {
+        await rest.put(Routes.applicationGuildCommands(client.user.id, guildId), { body: [] });
+        console.log(`[GABURON] Comandos locales antiguos limpiados en ${guildId}.`);
+      } catch (cleanupError) {
+        console.error(`[GABURON] No se pudieron limpiar comandos locales en ${guildId}:`, cleanupError);
+      }
+    }
     const published = await rest.get(globalRoute);
     const missing = activeCommands.filter(command => !published.some(item => item.name === command.name));
     if (missing.length) console.error("[GABURON] Comandos globales que no quedaron publicados:", missing.map(item => item.name));
