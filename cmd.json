@@ -11,10 +11,6 @@
     "name": "ticket",
     "description": "Enviar o configurar el panel de tickets"
   },
-{
-  "name": "invoke",
-  "description": "Hace que Gaburon se una a tu canal de voz"
-},
   {
     "name": "infosetchannels",
     "description": "Ver la configuración de canales y cómo usar los comandos"
@@ -26,18 +22,6 @@
   {
     "name": "createbot",
     "description": "Crear el contador de bots"
-  },
-  {
-    "name": "settoptop",
-    "description": "Configurar el canal de tops",
-    "options": [
-      {
-        "type": "channel",
-        "name": "canal",
-        "description": "Canal de tops",
-        "required": true
-      }
-    ]
   },
   {
     "name": "setchannelanuncios",
@@ -213,72 +197,48 @@
       }
     ]
   },
-{
+  {
     "name": "block",
     "description": "Bloquear enlaces o palabras",
     "subcommands": [
-        {
-            "name": "link",
-            "description": "Bloquear todos los enlaces"
-        },
-        {
-            "name": "word",
-            "description": "Bloquear una palabra",
-            "options": [
-                {
-                    "type": "string",
-                    "name": "palabra",
-                    "description": "Palabra que quieres bloquear",
-                    "required": true
-                }
-            ]
-        }
+      {
+        "name": "link",
+        "description": "Bloquear todos los enlaces"
+      },
+      {
+        "name": "word",
+        "description": "Bloquear una palabra",
+        "options": [
+          {
+            "type": "string",
+            "name": "palabra",
+            "description": "Palabra que quieres bloquear",
+            "required": true
+          }
+        ]
+      }
     ]
-},
-{
+  },
+  {
     "name": "unlock",
     "description": "Desbloquear enlaces o palabras",
     "subcommands": [
-        {
-            "name": "link",
-            "description": "Desbloquear todos los enlaces"
-        },
-        {
-            "name": "word",
-            "description": "Desbloquear una palabra",
-            "options": [
-                {
-                    "type": "string",
-                    "name": "palabra",
-                    "description": "Palabra que quieres desbloquear",
-                    "required": true
-                }
-            ]
-        }
-    ]
-},
-{
-    "name": "rankunlocklink",
-    "description": "Permitir que un rango use enlaces",
-    "options": [
-        {
-            "type": "role",
-            "name": "rol",
-            "description": "Rango que podrá enviar enlaces",
+      {
+        "name": "link",
+        "description": "Desbloquear todos los enlaces"
+      },
+      {
+        "name": "word",
+        "description": "Desbloquear una palabra",
+        "options": [
+          {
+            "type": "string",
+            "name": "palabra",
+            "description": "Palabra que quieres desbloquear",
             "required": true
-        }
+          }
+        ]
+      }
     ]
-},
-{
-    "name": "rankunlockword",
-    "description": "Permitir que un rango use palabras bloqueadas",
-    "options": [
-        {
-            "type": "role",
-            "name": "rol",
-            "description": "Rango que podrá usar palabras bloqueadas",
-            "required": true
-        }
-    ]
-}
+  }
 ]
