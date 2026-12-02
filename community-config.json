@@ -1,22 +1,25 @@
 {
-  "guildId": "1570198645440127119",
+  "guildId": null,
+  "guildIds": [],
   "chatRevival": {
-    "enabled": true,
-    "roleId": "1570462906192232591",
+    "enabled": false,
+    "roleId": null,
     "inactiveMinutes": 90,
-    "message": "Mmmm, parece que este servidor está un poco tranquilo... ¡Necesitamos revivir el chat! {role}"
+    "channelIds": {},
+    "message": ""
   },
   "bump": {
-    "enabled": true,
-    "botId": "302050872383242240",
+    "enabled": false,
+    "botId": null,
     "reminderMinutes": 120,
-    "message": "¡Ya puedes volver a hacer bump en DISBOARD! Gracias por apoyar a Ellie's Wonderland."
+    "message": ""
   },
   "dashboard": {
     "enabled": true
   },
-  "guildIds": [
-    "1570198645440127119",
-    "156700653173880422"
-  ]
+  "guildEvents": {},
+  "security": {},
+  "verification": {},
+  "autoReactions": {},
+  "serverTagRoles": {}
 }
