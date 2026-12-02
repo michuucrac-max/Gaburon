@@ -9,8 +9,6 @@ import {
   Client,
   GatewayIntentBits,
   Events,
-  REST,
-  Routes,
   SlashCommandBuilder,
   Partials,
   ActivityType
@@ -27,6 +25,7 @@ import {
 } from "./logic.js";
 
 import { flushConfigToGitHub } from "./githubStorage.js";
+import { loggingSlashCommands, handleLogsInteraction, logMessageDelete, logMessageUpdate, logMemberAdd, logMemberRemove, logMemberUpdate, logBanAdd, logBanRemove, logChannelCreate, logChannelDelete, logChannelUpdate, logRoleCreate, logRoleDelete, logRoleUpdate, logVoiceStateUpdate } from "./loggingFeatures.js";
 import { serverToolSlashCommands, handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
 import { ticketsSlashCommands, handleTicketsInteraction } from "./ticketFeatures.js";
 import { embedSlashCommands, handleEmbedBuilderInteraction } from "./embedBuilder.js";
@@ -36,7 +35,6 @@ import { registerDashboard, startCommunityFeatures, handleCommunityMessage, hand
            CONFIG
 ========================== */
 const TOKEN = process.env.TOKEN;
-const CLIENT_ID = process.env.CLIENT_ID;
 const PORT = process.env.PORT || 3001;
 
 /* ==========================
@@ -403,7 +401,7 @@ for (const cmd of cmdData) {
 }
 
 // Herramientas administrativas migradas desde Molly.
-commands.push(...serverToolSlashCommands, ...ticketsSlashCommands, ...embedSlashCommands);
+commands.push(...serverToolSlashCommands, ...ticketsSlashCommands, ...embedSlashCommands, ...loggingSlashCommands);
 
 /* ==========================
       ESTADOS ROTATIVOS
@@ -431,8 +429,6 @@ function rotatePresence() {
 /* ==========================
             READY
 ========================== */
-const rest = new REST({ version: "10" }).setToken(TOKEN);
-
 client.once(Events.ClientReady, async () => {
   console.clear();
   console.log("========================================");
@@ -440,9 +436,7 @@ client.once(Events.ClientReady, async () => {
   console.log("========================================");
 
   try {
-    await rest.put(Routes.applicationCommands(CLIENT_ID), { body: commands });
     console.log(`✅ Bot conectado: ${client.user.tag}`);
-    console.log(`📦 Comandos registrados: ${commands.length}`);
     rotatePresence();
     setInterval(rotatePresence, 45 * 1000);
     console.log("========================================");
@@ -468,6 +462,7 @@ client.once(Events.ClientReady, async () => {
 ========================== */
 client.on(Events.InteractionCreate, async interaction => {
   try {
+    if (await handleLogsInteraction(interaction)) return;
     if (await handleEmbedBuilderInteraction(interaction)) return;
     if (await handleDashboardInteraction(interaction)) return;
     if (await handleVerificationInteraction(interaction)) return;
@@ -552,6 +547,7 @@ client.on(Events.GuildMemberAdd, async member => {
     // Actualizar contadores y enviar bienvenida
     await updateCounters(member.guild).catch(err => console.error("guildMemberAdd updateCounters:", err));
     await sendWelcome(member).catch(err => console.error("sendWelcome error:", err));
+    await logMemberAdd(member);
     await handleServerToolsMemberAdd(member);
     await handleGuildMemberAdd(member);
   } catch (err) {
@@ -569,6 +565,7 @@ client.on(Events.GuildMemberRemove, async member => {
 
     await updateCounters(member.guild).catch(err => console.error("guildMemberRemove updateCounters:", err));
     await sendFarewell(member).catch(err => console.error("sendFarewell error:", err));
+    await logMemberRemove(member);
     await handleServerToolsMemberRemove(member);
     await handleGuildMemberRemove(member);
   } catch (err) {
@@ -598,6 +595,7 @@ client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
     await handleBoost(oldMember, newMember).catch(err => console.error("handleBoost error:", err));
     await handleServerToolsMemberUpdate(oldMember, newMember);
     await handleGuildMemberUpdate(oldMember, newMember);
+    await logMemberUpdate(oldMember, newMember);
   } catch (err) {
     console.error("guildMemberUpdate handler error:", err);
   }
@@ -616,8 +614,17 @@ client.on(Events.MessageReactionRemove, async (reaction, user) => {
   } catch (error) { console.error("[GABURON] Error retirando rol por reacción:", error); }
 });
 
-client.on(Events.GuildBanAdd, ban => handleServerToolsBanChange(ban.guild));
-client.on(Events.GuildBanRemove, ban => handleServerToolsBanChange(ban.guild));
+client.on(Events.GuildBanAdd, ban => { handleServerToolsBanChange(ban.guild); logBanAdd(ban); });
+client.on(Events.GuildBanRemove, ban => { handleServerToolsBanChange(ban.guild); logBanRemove(ban); });
+client.on(Events.MessageDelete, message => logMessageDelete(message));
+client.on(Events.MessageUpdate, (oldMessage, newMessage) => logMessageUpdate(oldMessage, newMessage));
+client.on(Events.ChannelCreate, channel => logChannelCreate(channel));
+client.on(Events.ChannelDelete, channel => logChannelDelete(channel));
+client.on(Events.ChannelUpdate, (oldChannel, newChannel) => logChannelUpdate(oldChannel, newChannel));
+client.on(Events.GuildRoleCreate, role => logRoleCreate(role));
+client.on(Events.GuildRoleDelete, role => logRoleDelete(role));
+client.on(Events.GuildRoleUpdate, (oldRole, newRole) => logRoleUpdate(oldRole, newRole));
+client.on(Events.VoiceStateUpdate, (oldState, newState) => logVoiceStateUpdate(oldState, newState));
 
 /* ==========================
       CIERRE SEGURO
