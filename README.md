@@ -1,14 +1,14 @@
 # Gaburon
 
-**Gaburon** es un bot de Discord centrado en la seguridad, la moderación y la administración de servidores. Su identidad está inspirada en el guardián de la Capital de *Made in Abyss*: una presencia firme, metódica y protectora.
+**Gaburon** es un bot público y mult servidor de Discord centrado en la seguridad, la moderación y la administración de servidores. Puede añadirse a distintas comunidades; cada servidor configura sus propios canales, roles y sistemas sin registrar ni proporcionar un ID manual. Su identidad está inspirada en el guardián de la Capital de *Made in Abyss*: una presencia firme, metódica y protectora.
 
 > La protección del servidor comienza con una configuración clara, registros útiles y herramientas fiables.
 
 ## Sistemas
 
 ### Administración y panel
-- Dashboard privado para centralizar la configuración del servidor.
-- Comandos Slash administrativos con comprobación de permisos.
+- Dashboard administrativo: cada servidor configura sus propios sistemas y solo los miembros autorizados pueden modificarlo.
+- Comandos Slash globales, disponibles en todos los servidores donde esté invitado Gaburon, con comprobación de permisos.
 - Configuración independiente por servidor.
 - Mensajes de administración y herramientas de servidor.
 
@@ -44,7 +44,7 @@ Gaburon rota automáticamente sus estados informativos cada 45 segundos para mos
 
 ## Comandos principales
 
-El comando **/dashboard** abre el panel privado de administración y reúne la configuración de seguridad, comunidad, tickets y herramientas.
+El comando **/dashboard** abre el panel administrativo del servidor actual. Los comandos se publican globalmente: no hace falta añadir IDs de servidores a variables de entorno ni a archivos de configuración.
 
 | Comando | Función |
 | --- | --- |
@@ -91,7 +91,7 @@ Los comandos de Gaburon conservan los comandos originales de seguridad y configu
 
 ## Datos y persistencia
 
-La configuración se guarda por servidor en archivos JSON independientes:
+La configuración se guarda separada por ID de cada servidor de Discord de forma interna. No necesitas introducir esos IDs manualmente: Gaburon identifica el servidor a partir de la interacción o evento recibido. Archivos de datos:
 - `config.json`: configuración original de Gaburon.
 - `server-tools-config.json`: AutoMod, contadores, conteo y mensajes automáticos.
 - `tickets-state.json`: paneles, tipos y tickets abiertos.

@@ -1,6 +1,4 @@
 {
-  "guildId": null,
-  "guildIds": [],
   "chatRevival": {
     "enabled": false,
     "roleId": null,
@@ -10,9 +8,9 @@
   },
   "bump": {
     "enabled": false,
-    "botId": null,
+    "botId": "302050872383242240",
     "reminderMinutes": 120,
-    "message": ""
+    "message": "¡Ya puedes volver a hacer bump en DISBOARD! Gracias por apoyar a esta comunidad."
   },
   "dashboard": {
     "enabled": true

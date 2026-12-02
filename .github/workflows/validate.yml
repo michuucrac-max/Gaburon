@@ -2,7 +2,7 @@ name: Validate Gaburon
 
 on:
   push:
-    branches: ["main", "renovacion-administracion"]
+    branches: ["main", "renovacion-administracion", "fix/**"]
   pull_request:
     branches: ["main"]
 
