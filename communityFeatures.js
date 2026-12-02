@@ -279,7 +279,7 @@ export async function registerDashboard(client, extraCommands = []) {
     // Combinar los comandos activos, descartando alias antiguos y nombres duplicados.
     const allCommands = [...commands, ...ticketsSlashCommands, ...serverToolSlashCommands, ...loggingSlashCommands, ...(Array.isArray(extraCommands) ? extraCommands : [])];
     // Gaburon es exclusivamente administrativo: no publicar sistemas sociales, perfiles, XP ni economía.
-    const allowedCommands = new Set(["help","dashboard","embed","autoreact","verification","security","bump","ping","community","security-config","tagrole","alliance","interactionrole","ban","purge","purgeall","unban","giveaway","automod","counter","counting","automessage","serverstatus","tickets","ticket","logs","infosetchannels","createhuman","createbot","setchannelanuncios","setchannelcastigos","setchannelalianzas","anuncio","alianza","castigar","setchannelbienvenidas","setwelcome","setchanneldespedidas","setfarewell","setchannelboost","setboost","block","unlock"]);
+    const allowedCommands = new Set(["help","dashboard","embed","autoreact","verification","security","bump","ping","community","security-config","tagrole","alliance","interactionrole","ban","purge","purgeall","unban","giveaway","automod","counter","counting","automessage","serverstatus","tickets","logs"]);
     const seenCommandNames = new Set();
     const activeCommands = allCommands.filter(command => {
       const name = String(command?.name || "").toLowerCase();
