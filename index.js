@@ -29,7 +29,7 @@ import { flushConfigToGitHub } from "./githubStorage.js";
 import { serverToolSlashCommands, handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
 import { ticketsSlashCommands, handleTicketsInteraction } from "./ticketFeatures.js";
 import { embedSlashCommands, handleEmbedBuilderInteraction } from "./embedBuilder.js";
-import { registerDashboard, startCommunityFeatures, handleCommunityMessage, handleBumpMessage, handleDashboardInteraction, handleAutoReactInteraction, handleVerificationInteraction, handleGuildMemberAdd, handleGuildMemberRemove, handleGuildMemberUpdate } from "./communityFeatures.js";
+import { registerDashboard, startCommunityFeatures, handleCommunityMessage, handleBumpMessage, handleDashboardInteraction, handleAutoReactInteraction, handleVerificationInteraction, handleGuildMemberAdd, handleGuildMemberRemove, handleGuildMemberUpdate, handleInteractionRoleReaction } from "./communityFeatures.js";
 
 /* ==========================
            CONFIG
@@ -575,6 +575,19 @@ client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
   } catch (err) {
     console.error("guildMemberUpdate handler error:", err);
   }
+});
+
+client.on(Events.MessageReactionAdd, async (reaction, user) => {
+  try {
+    if (reaction.partial) reaction = await reaction.fetch();
+    await handleInteractionRoleReaction(reaction, user, true);
+  } catch (error) { console.error("[GABURON] Error asignando rol por reacción:", error); }
+});
+client.on(Events.MessageReactionRemove, async (reaction, user) => {
+  try {
+    if (reaction.partial) reaction = await reaction.fetch();
+    await handleInteractionRoleReaction(reaction, user, false);
+  } catch (error) { console.error("[GABURON] Error retirando rol por reacción:", error); }
 });
 
 client.on(Events.GuildBanAdd, ban => handleServerToolsBanChange(ban.guild));
