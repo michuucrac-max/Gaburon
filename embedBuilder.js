@@ -144,7 +144,7 @@ export async function handleEmbedBuilderInteraction(i) {
       if(action==="footer")d.footer=value;
       if(action==="url")d.url=value;
     }
-    await i.update({content:action==="save"?"Plantilla guardada en la biblioteca de Gaburon.":"Cambios guardados en el borrador.",embeds:[makeEmbed(d)],components:rows(owner)});
+    await i.update({content:action==="save"?"Plantilla guardada en la biblioteca de Gaburon.":"Cambios guardados en el borrador.",embeds:[makeEmbed(d,interactionContext(i))],components:rows(owner)});
     return true;
   }
   return false;
