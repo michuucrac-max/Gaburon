@@ -447,8 +447,6 @@ client.on(Events.InteractionCreate, async interaction => {
     if (await handleAutoReactInteraction(interaction)) return;
     if (await handleServerToolsSlash(interaction)) return;
     if (await handleTicketsInteraction(interaction)) return;
-    if (await handleServerToolsSlash(interaction)) return;
-    if (await handleTicketsInteraction(interaction)) return;
     await executeLogic(interaction, client);
   } catch (err) {
     console.error("❌ Error en una interacción:", err);
